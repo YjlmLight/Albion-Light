@@ -42,11 +42,17 @@
       background: var(--card2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .btn-sec.active { border-color: var(--gold); color: var(--gold); background: rgba(230, 168, 50, 0.13); }
-    .chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
-    .chip {
-      white-space: nowrap; font-size: 12px; padding: 6px 10px; border-radius: 8px;
-      background: var(--card2); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    .search-results {
+      max-height: 210px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--bg); display: none;
     }
+    .sr-item {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+      border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px;
+    }
+    .sr-item:last-child { border-bottom: none; }
+    .sr-item img { width: 32px; height: 32px; border-radius: 6px; }
+    .sr-sub { font-size: 10px; color: var(--muted); }
     .item-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 11px; margin-bottom: 9px; display: flex; gap: 11px; align-items: center;
@@ -95,21 +101,30 @@
 
   <main>
     <div class="status-bar">
-      <span id="scanInfo">Cargando datos de mercado...</span>
+      <span id="scanInfo">Cargando catálogo completo...</span>
       <button class="btn-sec" onclick="cargarMercado()">🔄 Actualizar</button>
     </div>
 
     <!-- PESTAÑA 1: PRECIOS EN VIVO -->
     <section id="tab-precios" class="tab-page active">
       <div class="card">
-        <h2>🔍 Buscador de Precios en Vivo</h2>
-        <input id="searchInput" type="text" placeholder="Escribe nombre en español (ej: bolsa, hacha, cuero...)" oninput="filtrarSugerencias()" />
-        <div id="quickChips" class="chips"></div>
-        <div class="row" style="margin-top:4px;">
+        <h2>🔍 Buscador Completo de Albion (<span id="catCount">...</span> ítems)</h2>
+        <input id="searchInput" type="text" placeholder="Busca cualquier ítem (ej: huargo, tomo, bolsa, caña, garra...)" oninput="filtrarSugerencias()" />
+        <div id="searchResults" class="search-results"></div>
+        <div class="row" style="margin-top:8px;">
+          <select id="enchSel">
+            <option value="0">.0 (Normal)</option>
+            <option value="1">.1 (Poco común)</option>
+            <option value="2">.2 (Raro)</option>
+            <option value="3">.3 (Excepcional)</option>
+            <option value="4">.4 (Prístino)</option>
+          </select>
           <select id="qualSel">
-            <option value="1">Calidad Normal</option>
+            <option value="1">Calidad: Normal</option>
             <option value="2">Bueno</option>
             <option value="3">Sobresaliente</option>
+            <option value="4">Excelente</option>
+            <option value="5">Obra Maestra</option>
           </select>
         </div>
         <button class="btn" onclick="buscarPrecios()">Consultar Todas las Ciudades</button>
@@ -229,19 +244,14 @@
     let marketData = null;
     let ventasMode = '24';
     let buyTab = 'dips';
-    let catalog = [
-      { id: 'T4_BAG', n: 'Bolsa (T4)' }, { id: 'T6_BAG', n: 'Bolsa (T6)' },
-      { id: 'T4_CAPE', n: 'Capa (T4)' }, { id: 'T6_METALBAR', n: 'Lingote de metal (T6)' },
-      { id: 'T5_LEATHER', n: 'Cuero (T5)' }, { id: 'T4_MAIN_AXE', n: 'Hacha de guerra (T4)' }
-    ];
+    let catalog = [{ id: 'T4_BAG', n: 'Bolsa de adepto' }];
     let selectedItem = catalog[0];
 
     function fmt(n) { return Number(Math.round(n || 0)).toLocaleString('es-ES'); }
     function icoUrl(id) { return `https://render.albiononline.com/v1/item/${encodeURIComponent(id)}.png?size=64`; }
     function ageText(mins) {
       if (mins === undefined || mins > 50000) return 'N/D';
-      if (mins < 60) return `${mins}m`;
-      return `${Math.round(mins / 60)}h`;
+      return mins < 60 ? `${mins}m` : `${Math.round(mins / 60)}h`;
     }
     function timeAgo(isoStr) {
       if (!isoStr || isoStr.startsWith('0001')) return 'Sin fecha';
@@ -276,54 +286,77 @@
 
     async function cargarMercado() {
       const info = document.getElementById('scanInfo');
-      info.textContent = 'Actualizando datos...';
+      info.textContent = 'Descargando datos completos...';
       try {
         const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error('Aun no corre el primer escaner');
+        if (!res.ok) throw new Error('Sin datos aún');
         marketData = await res.json();
         if (marketData.catalog && marketData.catalog.length) {
           catalog = marketData.catalog;
-          selectedItem = catalog[0];
-          filtrarSugerencias();
+          document.getElementById('catCount').textContent = fmt(catalog.length);
         }
-        info.textContent = `Escaneado ${timeAgo(marketData.updated_at)} · ${marketData.scanned_items} ítems`;
+        info.textContent = `Actualizado ${timeAgo(marketData.updated_at)} · ${fmt(marketData.scanned_items)} escaneados`;
         renderVentas(); renderTransporte(); renderComprar();
       } catch (e) {
-        info.textContent = 'Esperando 1er escaneo en GitHub Actions...';
-        const msg = `<div class="card muted">Todavía no hay datos del escáner. Entra a GitHub → Actions → <b>Escaner de Mercado America</b> → <b>Run workflow</b> y luego toca <b>🔄 Actualizar</b> arriba.</div>`;
-        document.getElementById('ventasOut').innerHTML = msg;
-        document.getElementById('transporteOut').innerHTML = msg;
-        document.getElementById('comprarOut').innerHTML = msg;
+        info.textContent = 'Ejecuta el escáner en GitHub Actions y toca Actualizar';
       }
     }
 
     function filtrarSugerencias() {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      const box = document.getElementById('quickChips');
-      const list = q ? catalog.filter(i => i.n.toLowerCase().includes(q) || i.id.toLowerCase().includes(q)) : catalog.slice(0, 12);
+      const box = document.getElementById('searchResults');
+      if (!q) { box.style.display = 'none'; return; }
+      const words = q.split(/\s+/);
+      const list = catalog.filter(i => {
+        const hay = (i.n + ' ' + i.id).toLowerCase();
+        return words.every(w => hay.includes(w));
+      }).slice(0, 30);
+
+      if (!list.length) {
+        box.innerHTML = '<div class="sr-item muted">No se encontraron ítems. Prueba otra palabra.</div>';
+        box.style.display = 'block';
+        return;
+      }
       box.innerHTML = '';
-      list.slice(0, 15).forEach(item => {
-        const c = document.createElement('button');
-        c.className = 'chip';
-        c.textContent = `${item.n} (${item.id.split('_')[0]})`;
-        if (selectedItem.id === item.id) c.style.borderColor = 'var(--gold)';
-        c.onclick = () => { selectedItem = item; document.getElementById('searchInput').value = item.n; filtrarSugerencias(); buscarPrecios(); };
-        box.appendChild(c);
+      list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'sr-item';
+        const tier = item.id.split('_')[0];
+        div.innerHTML = `<img src="${icoUrl(item.id)}" loading="lazy" /><div><div><b>${item.n}</b></div><div class="sr-sub">${tier} · ${item.id}</div></div>`;
+        div.onclick = () => {
+          selectedItem = item;
+          document.getElementById('searchInput').value = item.n;
+          box.style.display = 'none';
+          buscarPrecios();
+        };
+        box.appendChild(div);
       });
+      box.style.display = 'block';
+    }
+
+    function buildFullId() {
+      const ench = parseInt(document.getElementById('enchSel').value, 10);
+      let id = selectedItem.id;
+      if (ench > 0) {
+        id += selectedItem.r ? `_LEVEL${ench}@${ench}` : `@${ench}`;
+      }
+      return id;
     }
 
     async function buscarPrecios() {
       const out = document.getElementById('resultadoPrecios');
-      const itemId = selectedItem.id;
+      const itemId = buildFullId();
       const qual = document.getElementById('qualSel').value;
-      out.innerHTML = `<div class="card muted">Consultando América para <b>${selectedItem.n}</b>...</div>`;
+      out.innerHTML = `<div class="card muted">Consultando América para <b>${selectedItem.n}</b> (${itemId})...</div>`;
       const locs = 'Bridgewatch,Caerleon,Fort Sterling,Lymhurst,Martlock,Thetford,Brecilien,Black Market';
       try {
         const res = await fetch(`https://west.albion-online-data.com/api/v2/stats/prices/${encodeURIComponent(itemId)}.json?locations=${encodeURIComponent(locs)}&qualities=${qual}`);
         const data = await res.json();
         const validos = data.filter(d => d.sell_price_min > 0 || d.buy_price_max > 0);
-        if (!validos.length) { out.innerHTML = `<div class="card muted">Sin datos recientes para ${itemId}.</div>`; return; }
-
+        if (!validos.length) {
+          out.innerHTML = `<div class="card muted">Sin precios recientes para <b>${itemId}</b> (Calidad ${qual}). Prueba otro encantamiento o calidad.</div>`;
+          return;
+        }
         const sells = validos.filter(d => d.sell_price_min > 0);
         const minBuy = sells.length ? sells.reduce((a, b) => a.sell_price_min < b.sell_price_min ? a : b) : null;
         const maxSell = sells.length ? sells.reduce((a, b) => a.sell_price_min > b.sell_price_min ? a : b) : null;
@@ -357,7 +390,7 @@
       const q = document.getElementById('ventasFilter').value.toLowerCase().trim();
       const map = { '24': marketData.top_24, '7': marketData.top_7, '30': marketData.top_30, 'silver': marketData.top_silver };
       let list = (map[ventasMode] || []).filter(x => !q || x.n.toLowerCase().includes(q) || x.id.toLowerCase().includes(q));
-      document.getElementById('ventasOut').innerHTML = list.slice(0, 60).map((x, idx) => {
+      document.getElementById('ventasOut').innerHTML = list.map((x, idx) => {
         const units = ventasMode === '24' ? x.v24 : (ventasMode === '7' ? x.v7 : x.v30);
         const sil = ventasMode === '24' ? x.s24 : (ventasMode === '7' ? x.s7 : x.s30);
         return `
@@ -389,7 +422,7 @@
       }).filter(x => x.net > 1000 && (!from || x.from === from) && (!to || x.to === to) && (mode === 'all' || x.mode === mode))
         .sort((a, b) => b.net - a.net);
 
-      document.getElementById('transporteOut').innerHTML = items.slice(0, 70).map(x => `
+      document.getElementById('transporteOut').innerHTML = items.map(x => `
         <div class="item-card" onclick="irAPrecio('${x.id}','${x.n.replace(/'/g,"")}')">
           <img src="${icoUrl(x.id)}" loading="lazy" />
           <div class="ic-body">
@@ -404,7 +437,7 @@
             <div class="val-pos">+${fmt(x.net)}</div>
             <div class="ic-sub">+${x.roi}%</div>
           </div>
-        </div>`).join('') || '<div class="card muted">No hay rutas rentables con esos filtros ahora mismo.</div>';
+        </div>`).join('') || '<div class="card muted">No hay rutas rentables con esos filtros.</div>';
     }
 
     function setBuyTab(t, el) {
@@ -420,12 +453,10 @@
       const raw = buyTab === 'dips' ? (marketData.dips || []) : (marketData.flips || []);
       const tax = isPremium ? 0.065 : 0.105;
 
-      const list = raw.map(x => {
-        const net = Math.round(x.ref * (1 - tax)) - x.price;
-        return { ...x, net };
-      }).filter(x => x.net > 1000 && (!city || x.city === city)).sort((a, b) => b.net - a.net);
+      const list = raw.map(x => ({ ...x, net: Math.round(x.ref * (1 - tax)) - x.price }))
+        .filter(x => x.net > 1000 && (!city || x.city === city)).sort((a, b) => b.net - a.net);
 
-      document.getElementById('comprarOut').innerHTML = list.slice(0, 70).map(x => `
+      document.getElementById('comprarOut').innerHTML = list.map(x => `
         <div class="item-card" onclick="irAPrecio('${x.id}','${x.n.replace(/'/g,"")}')">
           <img src="${icoUrl(x.id)}" loading="lazy" />
           <div class="ic-body">
@@ -443,9 +474,23 @@
         </div>`).join('') || '<div class="card muted">Sin sugerencias con esos filtros.</div>';
     }
 
-    function irAPrecio(id, n) {
-      selectedItem = { id, n };
-      document.getElementById('searchInput').value = n;
+    function irAPrecio(fullId, n) {
+      let baseId = fullId;
+      let ench = 0;
+      let isRes = false;
+      if (fullId.includes('@')) {
+        const parts = fullId.split('@');
+        ench = parseInt(parts[1], 10) || 0;
+        baseId = parts[0];
+        if (baseId.includes(`_LEVEL${ench}`)) {
+          baseId = baseId.replace(`_LEVEL${ench}`, '');
+          isRes = true;
+        }
+      }
+      selectedItem = { id: baseId, n: n.replace(/\s\.\d$/, ''), r: isRes ? 1 : 0 };
+      document.getElementById('enchSel').value = String(ench);
+      document.getElementById('searchInput').value = selectedItem.n;
+      document.getElementById('searchResults').style.display = 'none';
       switchTab('precios', document.querySelectorAll('.nav-item')[0]);
       buscarPrecios();
     }
@@ -467,7 +512,6 @@
     }
 
     updatePremiumUI();
-    filtrarSugerencias();
     cargarMercado();
   </script>
 </body>
