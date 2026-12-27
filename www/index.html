@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Albion Personal</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --card2: #202632;
+      --border: #2c3444;
+      --text: #eef2f7;
+      --muted: #93a0b4;
+      --gold: #e6a832;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: 78px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(15, 17, 21, 0.96); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 16px; color: var(--gold); letter-spacing: 0.3px; }
+    .sub-brand { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .prem-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--muted); font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .prem-btn.active {
+      background: rgba(230, 168, 50, 0.16);
+      border-color: var(--gold); color: var(--gold);
+    }
+    main { padding: 12px; max-width: 680px; margin: 0 auto; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    h2 { margin: 0 0 10px 0; font-size: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    select { flex: 1; min-width: 90px; }
+    .btn {
+      width: 100%; padding: 11px; border-radius: 10px; border: none;
+      background: var(--gold); color: #111; font-weight: 800; font-size: 14px;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn:active { opacity: 0.85; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 8px; }
+    .chip {
+      white-space: nowrap; font-size: 12px; padding: 6px 10px; border-radius: 8px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    }
+    .item-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .item-head img { width: 52px; height: 52px; border-radius: 10px; background: var(--bg); }
+    .city-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .city-row:last-child { border-bottom: none; }
+    .city-name { font-weight: 700; font-size: 14px; }
+    .fresh { font-size: 11px; color: var(--muted); }
+    .prices { text-align: right; }
+    .sell { font-weight: 800; font-size: 14px; color: var(--gold); }
+    .buy { font-size: 12px; color: var(--muted); }
+    .badge-best {
+      display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 6px;
+      margin-left: 6px; font-weight: 700;
+    }
+    .b-buy { background: rgba(46, 204, 113, 0.18); color: var(--green); }
+    .b-sell { background: rgba(59, 130, 246, 0.22); color: #7bb3ff; }
+    .profit-box {
+      background: rgba(46, 204, 113, 0.1); border: 1px solid rgba(46, 204, 113, 0.35);
+      border-radius: 10px; padding: 10px; margin-top: 10px; font-size: 13px; line-height: 1.45;
+    }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #14171f; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 6px 2px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      flex: 1; background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px 0;
+    }
+    .nav-item.active { color: var(--gold); }
+    .nav-ico { font-size: 18px; line-height: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">ALBION PERSONAL</div>
+      <div class="sub-brand">Servidor América · Impuesto <span id="taxLabel">6.5%</span></div>
+    </div>
+    <button id="premBtn" class="prem-btn active" onclick="togglePremium()">
+      👑 Premium: <span id="premText">ON</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- PESTAÑA 1: PRECIOS EN VIVO -->
+    <section id="tab-precios" class="tab-page active">
+      <div class="card">
+        <h2>🔍 Comparador de Precios (América)</h2>
+        <input id="searchInput" type="text" placeholder="Ej: bolsa, capa, piel, lingote, hacha, pocion..." oninput="filtrarSugerencias()" />
+        <div id="quickChips" class="chips"></div>
+        <div class="row" style="margin-top:8px;">
+          <select id="tierSel">
+            <option value="T4">Tier 4</option>
+            <option value="T5">Tier 5</option>
+            <option value="T6">Tier 6</option>
+            <option value="T7">Tier 7</option>
+            <option value="T8">Tier 8</option>
+          </select>
+          <select id="enchSel">
+            <option value="0">.0 (Normal)</option>
+            <option value="1">.1</option>
+            <option value="2">.2</option>
+            <option value="3">.3</option>
+          </select>
+          <select id="qualSel">
+            <option value="1">Calidad Normal</option>
+            <option value="2">Bueno</option>
+            <option value="3">Sobresaliente</option>
+          </select>
+        </div>
+        <button class="btn" onclick="buscarPrecios()">Consultar Mercado en Vivo</button>
+      </div>
+      <div id="resultadoPrecios"></div>
+    </section>
+
+    <!-- PESTAÑA 2: TOP VENTAS -->
+    <section id="tab-ventas" class="tab-page">
+      <div class="card">
+        <h2>🔥 Ítems Más Vendidos (24h / 7d / 30d)</h2>
+        <p class="muted">
+          Aquí verás el ranking automático de los objetos que más se venden y más plata mueven en América.
+          <br><br>
+          <b>Siguiente paso (Paso 2):</b> Activaremos el escáner automático en GitHub Actions para llenar esta pestaña cada 30 minutos sin gastar los datos de tu teléfono.
+        </p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: TRANSPORTE -->
+    <section id="tab-transporte" class="tab-page">
+      <div class="card">
+        <h2>🐂 Rutas de Transporte (Ciudad a Ciudad)</h2>
+        <p class="muted">
+          Comparará automáticamente qué ítems comprar barato en una ciudad y vender caro en otra o en el <b>Mercado Negro</b>, aplicando tu impuesto actual (<span id="taxTransp">6.5%</span>) según tengas Premium activado o no.
+        </p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: QUÉ COMPRAR -->
+    <section id="tab-comprar" class="tab-page">
+      <div class="card">
+        <h2>💎 Sugerencias de Compra (Gangas)</h2>
+        <p class="muted">
+          Detectará automáticamente ítems que cayeron muy por debajo de su precio promedio de 30 días y oportunidades con alto margen para órdenes de compra.
+        </p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 5: CRAFTEO RÁPIDO -->
+    <section id="tab-crafteo" class="tab-page">
+      <div class="card">
+        <h2>⚒️ Calculadora Rápida de Crafteo / Refinado</h2>
+        <label class="muted">Costo total de materiales (Plata)</label>
+        <input id="cMat" type="number" placeholder="Ej: 100000" style="margin:4px 0 8px;" />
+        <label class="muted">Precio de venta del ítem final (Plata)</label>
+        <input id="cSell" type="number" placeholder="Ej: 120000" style="margin:4px 0 8px;" />
+        <label class="muted">Tasa de retorno de recursos (%)</label>
+        <select id="cRrr" style="margin:4px 0 8px;">
+          <option value="15.2">15.2% (Ciudad sin bono, sin foco)</option>
+          <option value="24.8">24.8% (Ciudad con bono, sin foco)</option>
+          <option value="36.7">36.7% (Ciudad con bono de refinado, sin foco)</option>
+          <option value="43.5">43.5% (Con Foco en ciudad sin bono)</option>
+          <option value="47.9">47.9% (Con Foco + bono de crafteo)</option>
+          <option value="53.9">53.9% (Con Foco + bono de refinado)</option>
+        </select>
+        <button class="btn" onclick="calcCraft()">Calcular Ganancia Neta</button>
+        <div id="craftOut"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('precios', this)">
+      <span class="nav-ico">💰</span><span>Precios</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('ventas', this)">
+      <span class="nav-ico">🔥</span><span>Top Ventas</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('transporte', this)">
+      <span class="nav-ico">🐂</span><span>Transporte</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('comprar', this)">
+      <span class="nav-ico">💎</span><span>Comprar</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('crafteo', this)">
+      <span class="nav-ico">⚒️</span><span>Crafteo</span>
+    </button>
+  </nav>
+
+  <script>
+    let isPremium = localStorage.getItem('albion_premium') !== 'false';
+
+    const ITEMS_BASE = [
+      { n: 'Bolsa', id: 'BAG', t: 'equip' },
+      { n: 'Bolsa Perspicaz', id: 'BAG_INSIGHT', t: 'equip' },
+      { n: 'Capa Normal', id: 'CAPE', t: 'equip' },
+      { n: 'Capa Lymhurst', id: 'CAPEITEM_FW_LYMHURST', t: 'equip' },
+      { n: 'Capa Martlock', id: 'CAPEITEM_FW_MARTLOCK', t: 'equip' },
+      { n: 'Capa Thetford', id: 'CAPEITEM_FW_THETFORD', t: 'equip' },
+      { n: 'Capa Bridgewatch', id: 'CAPEITEM_FW_BRIDGEWATCH', t: 'equip' },
+      { n: 'Capa Fort Sterling', id: 'CAPEITEM_FW_FORTSTERLING', t: 'equip' },
+      { n: 'Capa No-Muerto', id: 'CAPEITEM_UNDEAD', t: 'equip' },
+      { n: 'Cuero (Refinado)', id: 'LEATHER', t: 'res' },
+      { n: 'Lingote de Metal', id: 'METALBAR', t: 'res' },
+      { n: 'Tablones', id: 'PLANKS', t: 'res' },
+      { n: 'Tela', id: 'CLOTH', t: 'res' },
+      { n: 'Bloque de Piedra', id: 'STONEBLOCK', t: 'res' },
+      { n: 'Piel (Bruto)', id: 'HIDE', t: 'res' },
+      { n: 'Mineral (Bruto)', id: 'ORE', t: 'res' },
+      { n: 'Madera (Bruto)', id: 'WOOD', t: 'res' },
+      { n: 'Fibra (Bruto)', id: 'FIBER', t: 'res' },
+      { n: 'Hacha de Guerra', id: 'MAIN_AXE', t: 'equip' },
+      { n: 'Gran Hacha', id: '2H_AXE', t: 'equip' },
+      { n: 'Espada Ancha', id: 'MAIN_SWORD', t: 'equip' },
+      { n: 'Espadas Dobles', id: '2H_DUALSWORD', t: 'equip' },
+      { n: 'Arco Normal', id: '2H_BOW', t: 'equip' },
+      { n: 'Bastón Maldito', id: 'MAIN_CURSEDSTAFF', t: 'equip' },
+      { n: 'Bastón Ígneo', id: 'MAIN_FIRESTAFF', t: 'equip' },
+      { n: 'Bastón Sagrado', id: 'MAIN_HOLYSTAFF', t: 'equip' },
+      { n: 'Bastón Natural', id: 'MAIN_NATURESTAFF', t: 'equip' },
+      { n: 'Chaqueta de Mercenario', id: 'ARMOR_LEATHER_SET1', t: 'equip' },
+      { n: 'Chaqueta de Asesino', id: 'ARMOR_LEATHER_SET3', t: 'equip' },
+      { n: 'Túnica de Clérigo', id: 'ARMOR_CLOTH_SET2', t: 'equip' },
+      { n: 'Armadura de Guardián', id: 'ARMOR_PLATE_SET3', t: 'equip' },
+      { n: 'Capucha de Cazador', id: 'HEAD_LEATHER_SET2', t: 'equip' },
+      { n: 'Botas de Soldado', id: 'SHOES_PLATE_SET1', t: 'equip' },
+      { n: 'Sandalias de Clérigo', id: 'SHOES_CLOTH_SET2', t: 'equip' },
+      { n: 'Caballo Blindado', id: 'MOUNT_ARMORED_HORSE', t: 'equip' },
+      { n: 'Buey de Transporte', id: 'MOUNT_OX', t: 'equip' }
+    ];
+
+    let selectedItem = ITEMS_BASE[0];
+
+    function updatePremiumUI() {
+      const btn = document.getElementById('premBtn');
+      const txt = document.getElementById('premText');
+      const tax = isPremium ? '6.5%' : '10.5%';
+      btn.classList.toggle('active', isPremium);
+      txt.textContent = isPremium ? 'ON' : 'OFF';
+      document.getElementById('taxLabel').textContent = tax + (isPremium ? ' (4% venta dir.)' : ' (8% venta dir.)');
+      document.getElementById('taxTransp').textContent = tax;
+    }
+
+    function togglePremium() {
+      isPremium = !isPremium;
+      localStorage.setItem('albion_premium', isPremium);
+      updatePremiumUI();
+      if (document.getElementById('resultadoPrecios').innerHTML.trim() !== '') {
+        buscarPrecios();
+      }
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      el.classList.add('active');
+    }
+
+    function filtrarSugerencias() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const box = document.getElementById('quickChips');
+      const list = q ? ITEMS_BASE.filter(i => i.n.toLowerCase().includes(q) || i.id.toLowerCase().includes(q)) : ITEMS_BASE.slice(0, 8);
+      box.innerHTML = '';
+      list.slice(0, 12).forEach(item => {
+        const c = document.createElement('button');
+        c.className = 'chip';
+        c.textContent = item.n;
+        if (selectedItem.id === item.id) c.style.borderColor = 'var(--gold)';
+        c.onclick = () => { selectedItem = item; document.getElementById('searchInput').value = item.n; filtrarSugerencias(); buscarPrecios(); };
+        box.appendChild(c);
+      });
+    }
+
+    function buildItemId() {
+      const tier = document.getElementById('tierSel').value;
+      const ench = parseInt(document.getElementById('enchSel').value, 10);
+      let id = `${tier}_${selectedItem.id}`;
+      if (ench > 0) {
+        id += selectedItem.t === 'res' ? `_LEVEL${ench}@${ench}` : `@${ench}`;
+      }
+      return id;
+    }
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString('es-ES'); }
+
+    function timeAgo(isoStr) {
+      if (!isoStr || isoStr.startsWith('0001')) return 'Sin fecha';
+      const utc = isoStr.endsWith('Z') ? isoStr : isoStr + 'Z';
+      const mins = Math.floor((Date.now() - new Date(utc).getTime()) / 60000);
+      if (mins < 1) return 'Ahora';
+      if (mins < 60) return `Hace ${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 48) return `Hace ${hrs} h`;
+      return `Hace ${Math.floor(hrs / 24)} d`;
+    }
+
+    async function buscarPrecios() {
+      const out = document.getElementById('resultadoPrecios');
+      const itemId = buildItemId();
+      const qual = document.getElementById('qualSel').value;
+      out.innerHTML = `<div class="card muted">Consultando servidor América para <b>${itemId}</b>...</div>`;
+
+      const locs = 'Bridgewatch,Caerleon,Fort Sterling,Lymhurst,Martlock,Thetford,Black Market';
+      const url = `https://west.albion-online-data.com/api/v2/stats/prices/${encodeURIComponent(itemId)}.json?locations=${encodeURIComponent(locs)}&qualities=${qual}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const validos = data.filter(d => d.sell_price_min > 0 || d.buy_price_max > 0);
+
+        if (!validos.length) {
+          out.innerHTML = `<div class="card muted">No hay precios recientes reportados para <b>${itemId}</b> en calidad ${qual}. Prueba otro Tier o encantamiento.</div>`;
+          return;
+        }
+
+        const sells = validos.filter(d => d.sell_price_min > 0);
+        const minBuyCity = sells.length ? sells.reduce((a, b) => a.sell_price_min < b.sell_price_min ? a : b) : null;
+        const maxSellCity = sells.length ? sells.reduce((a, b) => a.sell_price_min > b.sell_price_min ? a : b) : null;
+
+        let rowsHtml = validos.map(d => {
+          const isBestBuy = minBuyCity && d.city === minBuyCity.city;
+          const isBestSell = maxSellCity && d.city === maxSellCity.city && minBuyCity && minBuyCity.city !== maxSellCity.city;
+          const badge = isBestBuy ? `<span class="badge-best b-buy">MÁS BARATO</span>` : (isBestSell ? `<span class="badge-best b-sell">MÁS CARO</span>` : '');
+          return `
+            <div class="city-row">
+              <div>
+                <div class="city-name">${d.city}${badge}</div>
+                <div class="fresh">Venta: ${timeAgo(d.sell_price_min_date)}</div>
+              </div>
+              <div class="prices">
+                <div class="sell">${d.sell_price_min > 0 ? fmtNum(d.sell_price_min) : '—'}</div>
+                <div class="buy">Orden compra: ${d.buy_price_max > 0 ? fmtNum(d.buy_price_max) : '—'}</div>
+              </div>
+            </div>`;
+        }).join('');
+
+        let profitHtml = '';
+        if (minBuyCity && maxSellCity && minBuyCity.city !== maxSellCity.city) {
+          const taxRate = isPremium ? 0.065 : 0.105;
+          const netSell = Math.round(maxSellCity.sell_price_min * (1 - taxRate));
+          const profit = netSell - minBuyCity.sell_price_min;
+          const pct = ((profit / minBuyCity.sell_price_min) * 100).toFixed(1);
+          profitHtml = `
+            <div class="profit-box">
+              🚚 <b>Mejor ruta rápida:</b> Comprar en <b>${minBuyCity.city}</b> (${fmtNum(minBuyCity.sell_price_min)}) → Vender en <b>${maxSellCity.city}</b> (${fmtNum(maxSellCity.sell_price_min)}).<br>
+              💰 <b>Ganancia neta (${isPremium ? 'Con Premium 6.5%' : 'Sin Premium 10.5%'}):</b>
+              <b style="color:${profit >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtNum(profit)} plata (${pct}%)</b>
+            </div>`;
+        }
+
+        out.innerHTML = `
+          <div class="card">
+            <div class="item-head">
+              <img src="https://render.albiononline.com/v1/item/${encodeURIComponent(itemId)}.png?size=96" alt="" />
+              <div>
+                <div style="font-weight:800;font-size:15px;">${selectedItem.n} (${itemId})</div>
+                <div class="fresh">Servidor América · Calidad ${qual}</div>
+              </div>
+            </div>
+            ${rowsHtml}
+            ${profitHtml}
+          </div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="card muted" style="color:var(--red);">Error al consultar la API: ${e.message}</div>`;
+      }
+    }
+
+    function calcCraft() {
+      const mat = parseFloat(document.getElementById('cMat').value) || 0;
+      const sell = parseFloat(document.getElementById('cSell').value) || 0;
+      const rrr = (parseFloat(document.getElementById('cRrr').value) || 0) / 100;
+      const taxRate = isPremium ? 0.065 : 0.105;
+      const effectiveCost = mat * (1 - rrr);
+      const netSell = sell * (1 - taxRate);
+      const profit = Math.round(netSell - effectiveCost);
+      const color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+      document.getElementById('craftOut').innerHTML = `
+        <div class="profit-box" style="margin-top:10px;">
+          📦 Costo real tras retorno (${(rrr*100).toFixed(1)}%): <b>${fmtNum(Math.round(effectiveCost))}</b><br>
+          🏷️ Venta neta tras impuesto (${(taxRate*100).toFixed(1)}%): <b>${fmtNum(Math.round(netSell))}</b><br>
+          💰 Ganancia neta: <b style="color:${color}">${fmtNum(profit)} plata</b>
+        </div>`;
+    }
+
+    updatePremiumUI();
+    filtrarSugerencias();
+  </script>
+</body>
+</html>
