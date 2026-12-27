@@ -1,0 +1,38 @@
+name: Escaner de Mercado America
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependencias
+        run: pip install requests
+
+      - name: Ejecutar escaner de Albion America
+        run: python scanner.py
+
+      - name: Guardar datos en rama data
+        run: |
+          git config user.name "Albion Scanner Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout --orphan data-temp
+          git rm -rf . --quiet || true
+          mv /tmp/market-data.json ./market-data.json
+          git add market-data.json
+          git commit -m "Actualizar datos de mercado"
+          git push origin HEAD:data --force
