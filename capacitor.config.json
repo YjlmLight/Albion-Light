@@ -1,0 +1,10 @@
+{
+  "appId": "com.albion.personal",
+  "appName": "Albion Personal",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
